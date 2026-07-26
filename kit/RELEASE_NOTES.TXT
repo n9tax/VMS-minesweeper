@@ -1,0 +1,89 @@
+                        TERMINAL MINESWEEPER  V1.0
+                             Release Notes
+
+
+WHAT IT IS
+
+    Minesweeper for a VT100 terminal on OpenVMS VAX.  Three board sizes, the
+    original rules, and no dependency on curses or anything else -- the game
+    talks to the terminal driver directly.
+
+    Kit name:   MINES010.A
+    Facility:   MINES
+    Version:    V1.0
+    Licence:    GNU GPL v3 or later
+
+
+REQUIREMENTS
+
+    OpenVMS VAX V7.3 or thereabouts.
+    An 80x24 VT100-compatible terminal or emulator.
+    No privileges to play.  Installing the kit needs the usual SYSTEM account.
+
+
+INSTALLING
+
+    $ @SYS$UPDATE:VMSINSTAL MINES010 device:[directory-holding-MINES010.A]
+
+    Answer YES if VMSINSTAL warns that processes are still active; that is
+    normal on a system running TCPIP services and does not affect the install.
+
+    The kit puts MINES.EXE and MINEKEY.EXE in SYS$SYSTEM: and
+    MINES$STARTUP.COM in SYS$MANAGER:.  Then:
+
+    $ @SYS$MANAGER:MINES$STARTUP
+
+    Add that line to SYS$MANAGER:SYLOGIN.COM to give it to everyone, or to your
+    own LOGIN.COM.
+
+
+PLAYING
+
+    $ MINES
+
+    Pick a board on the splash screen with the up and down arrows (or W and S)
+    and press SPACE, or just press 1, 2 or 3.
+
+        Arrow keys or WASD    move around the minefield
+        SPACE                 uncover the selected square
+        M                     mark: flag, then question mark, then clear
+        N                     new game, same board size
+        B                     back to the board menu
+        R                     redraw the screen
+        Q                     quit
+
+    The first square you uncover is never a mine.  Uncovering a square with no
+    mines next to it clears the whole surrounding area.  Pressing SPACE on a
+    number that already has that many flags around it uncovers its remaining
+    neighbours in one go -- quick, and a good way to lose if a flag is wrong.
+
+        *   a covered square         1-8  mines next to this square
+        F   your flag                x    a mine
+        ?   your question mark       /    a flag with no mine under it
+
+    Only x is a mine.  A / is a square you flagged that was actually safe, and
+    it is deliberately not drawn like a mine so that counting the mines around
+    a number gives the right answer.  The losing screen names both glyphs.
+
+
+IF THE ARROW KEYS DO NOT WORK
+
+    Run MINEKEY and press the keys in question.  It prints the actual bytes
+    your terminal sends, read through the same path the game uses.
+
+    $ MINEKEY
+
+    Press q three times to leave it.  The game accepts the arrow keys in every
+    form that turns up in practice, including the ESC-less form the OpenVMS
+    terminal driver produces, so a key that reports bytes and still does
+    nothing is worth reporting as a bug.
+
+    WASD always works and needs no escape sequences at all.
+
+
+KNOWN LIMITATIONS
+
+    No high-score table; times are not saved between games.
+    The board sizes are fixed at the three classic ones.
+    Exactly 80x24 -- there is no support for a larger screen.
+    No mouse.

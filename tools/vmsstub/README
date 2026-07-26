@@ -1,0 +1,32 @@
+Stub OpenVMS headers, for syntax-checking plat_vms.c on a machine that is not a
+VAX.
+
+    make vms-syntax
+
+WHAT THIS PROVES
+
+    That src/plat_vms.c parses as C89, that its identifiers are spelled
+    correctly, that its struct members exist, and that its calls have a
+    plausible number and shape of arguments.  A misspelled field or a stray
+    semicolon in the one file nobody can compile until they are sitting at a VAX
+    is exactly the sort of thing that wastes a build cycle, and this catches it
+    in a second.
+
+    The same target also compiles main.c, mines.c, term.c and keycode.c *without*
+    _POSIX_C_SOURCE.  Those files must not depend on anything POSIX -- on the VAX
+    there is no such thing -- and this is what enforces it.
+
+WHAT THIS DOES NOT PROVE
+
+    Anything at all about behaviour on OpenVMS.
+
+    These are guesses at the real headers, not copies of them.  The constants
+    have plausible values but are not authoritative, and the function prototypes
+    are loose on purpose so that they do not fight the real ones.  Code can pass
+    this check and still be wrong on a VAX: wrong $QIO function codes, wrong
+    argument order, wrong IOSB interpretation, wrong terminal characteristics.
+
+    Do not add anything here to make a compile succeed.  If the real build fails
+    on the VAX, the real build is right.
+
+    If you have a VAX, the real check is @BUILD.

@@ -1,0 +1,32 @@
+# Working notes, not part of the project
+CLAUDE.md
+NOTES.md
+.claude/
+
+# POSIX/Unix build outputs
+*.o
+/minesweeper
+/keycode
+/test_mines
+
+# OpenVMS build outputs
+*.OBJ
+*.obj
+*.EXE
+*.exe
+*.LIS
+*.lis
+*.MAP
+*.map
+
+# VMSINSTAL save set, assembled by kit/MAKE_KIT.COM
+*.A
+*.a
+
+# High score data, if anyone plays inside the source tree
+*.SCORES
+*.scores
+
+# Editor / OS cruft
+*~
+.DS_Store
