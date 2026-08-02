@@ -23,6 +23,10 @@
  */
 #include "mines.h"
 #include "term.h"
+#include "score.h"
+
+/* Defined further down, but the play loop calls it. */
+static void offer_score(const Board *b, long secs);
 #include "plat.h"
 
 #include <string.h>
@@ -413,6 +417,7 @@ static int play_one(int lvl)
     Board b;
     long t0 = 0;
     long elapsed = 0;
+    int recorded = 0;
     long shown = -1;
     int started = 0;
     int dirty_board = 1;
@@ -490,6 +495,17 @@ static int play_one(int lvl)
             }
             if (b.state == MINES_LOST)
                 term_bell();
+
+            /* The game just ended, either way.  Offer the score here rather
+             * than in draw_message(), which runs every frame and would ask
+             * over and over. */
+            if (!recorded &&
+                (b.state == MINES_WON || b.state == MINES_LOST)) {
+                recorded = 1;
+                offer_score(&b, elapsed);
+                dirty_board = 1;
+                dirty_status = 1;
+            }
             break;
         case 'm': case 'M':
             if (mines_mark(&b)) {
@@ -512,6 +528,31 @@ static int play_one(int lvl)
     }
 }
 
+
+/* Offer the finished board to the high score table, asking for a name only if
+ * it earned one.  Minesweeper has no score of its own -- mines_score() builds
+ * one from what was uncovered, whether the board was cleared, and how long it
+ * took.  See mines.h. */
+static void offer_score(const Board *b, long secs)
+{
+    long sc = mines_score(b, secs);
+    char name[SCORE_NAME_LEN];
+
+    if (!score_would_place(sc))
+        return;
+
+    term_fill(0, ROW_BANNER, TERM_COLS, ' ', T_NORMAL);
+    term_fill(0, ROW_PROMPT, TERM_COLS, ' ', T_NORMAL);
+    term_center(ROW_BANNER, "NEW HIGH SCORE - type your name, then RETURN",
+                T_BOLD);
+    term_refresh();
+
+    term_prompt((TERM_COLS - (SCORE_NAME_LEN - 1)) / 2, ROW_PROMPT,
+                name, SCORE_NAME_LEN - 1);
+
+    score_add(sc, name, mines_level_name(b));
+}
+
 static int play(int lvl)
 {
     for (;;) {
@@ -528,6 +569,8 @@ int main(void)
         return 1;
     }
 
+    score_init("MINES");
+    score_load();
     plat_seed_rng();
     term_begin();
 

@@ -20,6 +20,7 @@
  * This file is compiled only on OpenVMS; the POSIX build uses plat_posix.c.
  */
 #include "plat.h"
+#include "scoreproto.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -204,4 +205,35 @@ void plat_fatal(const char *msg)
     d.dsc$b_class   = DSC$K_CLASS_S;
     d.dsc$a_pointer = (char *)msg;
     lib$put_output(&d);
+}
+
+/* ----------------------------------------------------------- file paths --- */
+
+/* Where this game's own table goes: the player's own directory.  Nothing is
+ * shared for writing, so there is no directory to protect. */
+int score_dirs(const char **dirs, int max)
+{
+    const char *env;
+    int n = 0;
+
+    if (max <= 0) return 0;
+    /* getenv() resolves logical names on DEC C. */
+    env = getenv("SCORE_DIR");
+    if (env != NULL && *env != '\0' && n < max) dirs[n++] = env;
+    if (n < max) dirs[n++] = "SYS$LOGIN:";
+    return n;
+}
+
+static char rdv_buf[256];
+
+/* Where the scoreboard hub publishes its mailbox name.  Read-only here: no
+ * file, no scoreboard, nothing happens. */
+const char *score_rdv_path(void)
+{
+    const char *env = getenv(SCORE_RDV_LOGICAL);
+
+    if (env != NULL && *env != '\0') return env;
+    strcpy(rdv_buf, SCORE_RDV_DEFAULT);
+    strcat(rdv_buf, SCORE_RENDEZVOUS);
+    return rdv_buf;
 }

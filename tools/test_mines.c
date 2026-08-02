@@ -18,6 +18,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static int failures = 0;
 static int checks = 0;
@@ -510,6 +511,73 @@ static void test_init_clamps(void)
     CHECK(b.w >= 2 && b.h >= 2 && b.mines >= 1, "negative sizes not clamped");
 }
 
+
+/* The scoring formula, against the worked examples in
+ * VMS_Scoreboard/SCORING.md.  If those numbers and these ever disagree, one of
+ * the two is wrong and it matters: this is the only game whose score is
+ * invented rather than kept by the game itself. */
+static void test_score(void)
+{
+    Board b;
+
+    /* Beginner, cleared, 40s: 71*10 + 500 - 40*4 = 1050 */
+    mines_init(&b, 9, 9, 10);
+    b.opened = 71;
+    b.state = MINES_WON;
+    CHECK(mines_score(&b, 40) == 1050, "beginner cleared in 40s scores 1050");
+    CHECK(strcmp(mines_level_name(&b), "BEGINNER") == 0, "and is BEGINNER");
+
+    /* Intermediate, cleared, 120s: 216*10 + 1500 - 120*6 = 2940 */
+    mines_init(&b, 16, 16, 40);
+    b.opened = 216;
+    b.state = MINES_WON;
+    CHECK(mines_score(&b, 120) == 2940, "intermediate cleared in 120s scores 2940");
+    CHECK(strcmp(mines_level_name(&b), "INTERMEDIATE") == 0, "and is INTERMEDIATE");
+
+    /* Expert, cleared, 300s: 381*10 + 4000 - 300*8 = 5410 */
+    mines_init(&b, 30, 16, 99);
+    b.opened = 381;
+    b.state = MINES_WON;
+    CHECK(mines_score(&b, 300) == 5410, "expert cleared in 300s scores 5410");
+    CHECK(strcmp(mines_level_name(&b), "EXPERT") == 0, "and is EXPERT");
+
+    /* Harder boards must outrank easier ones, or one shared table is wrong. */
+    {
+        long beg, inter, exp;
+        mines_init(&b, 9, 9, 10);   b.opened = 71;  b.state = MINES_WON;
+        beg = mines_score(&b, 40);
+        mines_init(&b, 16, 16, 40); b.opened = 216; b.state = MINES_WON;
+        inter = mines_score(&b, 120);
+        mines_init(&b, 30, 16, 99); b.opened = 381; b.state = MINES_WON;
+        exp = mines_score(&b, 300);
+        CHECK(exp > inter && inter > beg,
+              "a cleared harder board always outranks a cleared easier one");
+    }
+
+    /* A lost game still scores, through the opened term -- deliberately. */
+    mines_init(&b, 30, 16, 99);
+    b.opened = 100;
+    b.state = MINES_LOST;
+    CHECK(mines_score(&b, 60) == 520, "a lost expert game still scores");
+
+    /* But a hopeless one is worth nothing rather than a negative number. */
+    mines_init(&b, 9, 9, 10);
+    b.opened = 0;
+    b.state = MINES_LOST;
+    CHECK(mines_score(&b, 900) == 0, "an endless game floors at zero");
+
+    /* And dawdling really does cost: a slow expert falls below a clean
+     * beginner, which is the whole point of the time term. */
+    {
+        long slow, quick;
+        mines_init(&b, 30, 16, 99); b.opened = 381; b.state = MINES_WON;
+        slow = mines_score(&b, 900);
+        mines_init(&b, 9, 9, 10);   b.opened = 71;  b.state = MINES_WON;
+        quick = mines_score(&b, 40);
+        CHECK(slow < quick, "a 15-minute expert scores below a brisk beginner");
+    }
+}
+
 int main(void)
 {
     test_first_probe_is_safe();
@@ -523,6 +591,8 @@ int main(void)
     test_cascade_stops_at_flags();
     test_cursor_clamps();
     test_init_clamps();
+
+    test_score();
 
     printf("%d checks, %d failure%s\n", checks, failures,
            failures == 1 ? "" : "s");

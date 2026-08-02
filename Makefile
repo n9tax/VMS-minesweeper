@@ -31,8 +31,10 @@ SRCDIR    = src
 HDRS      = $(SRCDIR)/mines.h $(SRCDIR)/term.h $(SRCDIR)/plat.h
 
 GAME_SRC  = $(SRCDIR)/main.c $(SRCDIR)/mines.c $(SRCDIR)/term.c \
+            $(SRCDIR)/score.c $(SRCDIR)/scorefile.c $(SRCDIR)/notify_posix.c \
             $(SRCDIR)/plat_posix.c
-KEY_SRC   = $(SRCDIR)/keycode.c $(SRCDIR)/plat_posix.c
+KEY_SRC   = $(SRCDIR)/keycode.c $(SRCDIR)/score.c $(SRCDIR)/scorefile.c $(SRCDIR)/notify_posix.c \
+            $(SRCDIR)/plat_posix.c
 
 all: minesweeper keycode
 
@@ -68,7 +70,9 @@ render: minesweeper
 vms-syntax:
 	$(CC) -std=c89 -Wall -Wextra -c -o /dev/null \
 	    -I$(SRCDIR) -Itools/vmsstub $(SRCDIR)/plat_vms.c
-	@for f in main mines term keycode; do \
+	$(CC) -std=c89 -Wall -Wextra -c -o /dev/null \
+	    -I$(SRCDIR) -Itools/vmsstub $(SRCDIR)/notify_vms.c
+	@for f in main mines term score scorefile keycode; do \
 	    $(CC) -std=c89 -pedantic -Wall -Wextra -c -o /dev/null \
 	        -I$(SRCDIR) $(SRCDIR)/$$f.c || exit 1; \
 	done

@@ -404,3 +404,62 @@ void term_drain(void)
     esc_state = 0;
     esc_param = 0;
 }
+
+int term_prompt(int col, int row, char *buf, int width)
+{
+    int n = 0;
+
+    if (width < 1) return 0;
+    buf[0] = '\0';
+
+    /* Anything typed ahead was aimed at the game, not at this field.  Without
+     * this, the fire button still held down when the last life went arrives
+     * here as the first character of the player's name. */
+    term_drain();
+
+    for (;;) {
+        int k;
+
+        term_fill(col, row, width, ' ', T_REVERSE);
+        term_puts(col, row, buf, T_REVERSE);
+        /* The cursor is hidden, so the field shows where the next character
+         * lands by being a visible block; park it anyway for terminals that
+         * ignore the hide. */
+        term_setcursor(col + (n < width ? n : width - 1), row);
+        term_refresh();
+
+        k = term_getkey();
+        if (k == KEY_NONE) {
+            plat_wait_ms(30);
+            continue;
+        }
+
+        if (k == KEY_ENTER)
+            break;
+
+        if (k == 8 || k == 127) {            /* BS and DEL both rub out */
+            if (n > 0) buf[--n] = '\0';
+            continue;
+        }
+
+        /* Printable ASCII, but NOT space.
+         *
+         * Two reasons, and the second is the one that actually bites.  The
+         * score file puts the name in a whitespace-delimited field, so a space
+         * cannot be stored and would come back as an underscore.  And space is
+         * the fire button: a player still mashing it as their last life goes
+         * sprays it into this field, and they get "_______JOE" on the board
+         * with no idea why.  Refusing it here means what they see typed is what
+         * they get.
+         *
+         * term_getkey() has already turned the arrow keys into KEY_* codes
+         * above 255, so those cannot leak in as stray letters either -- which
+         * is the bug that would otherwise put "[A" in somebody's initials. */
+        if (k > 32 && k < 127 && n < width) {
+            buf[n++] = (char)k;
+            buf[n] = '\0';
+        }
+    }
+
+    return n;
+}

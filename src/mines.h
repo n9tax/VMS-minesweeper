@@ -66,6 +66,36 @@ int mines_mark(Board *b);
  * over-flagged, which the original also shows. */
 int mines_remaining(const Board *b);
 
+/*
+ * The board's score, for the high score table and the scoreboard.
+ *
+ * Minesweeper has no score of its own -- it has a difficulty, an amount
+ * uncovered and a time -- and a leaderboard needs those collapsed into one
+ * number.  Times alone will not do: "fastest" is meaningless across three board
+ * sizes, and a column sorted ascending cannot share a board with four games
+ * sorted descending.
+ *
+ *     score = opened * REVEAL[level]
+ *           + (won ? CLEAR_BONUS[level] : 0)
+ *           - elapsed * TIME_RATE[level]        floored at 0
+ *
+ * `opened` counts squares uncovered, not squares flagged: flagging is free, so
+ * paying for it would reward carpet-flagging a board never opened.
+ *
+ * Chosen so a cleared Expert outranks a cleared Intermediate outranks a cleared
+ * Beginner, and so that dawdling costs but thinking does not.  A *losing* game
+ * still scores, through the opened term -- a deliberate departure from real
+ * Minesweeper, because most people at a show play once, lose, and walk off, and
+ * scoring the attempt is what makes them want another go.  The full reasoning
+ * and the constants are in VMS_Scoreboard/SCORING.md.
+ */
+long mines_score(const Board *b, long elapsed);
+
+/* "BEGINNER" / "INTERMEDIATE" / "EXPERT", from the board's dimensions.  Used as
+ * the detail string beside the score, so a spectator can see which board it
+ * was won on. */
+const char *mines_level_name(const Board *b);
+
 /* Convenience for the caller's redraw loop. */
 int mines_cell(const Board *b, int x, int y);
 

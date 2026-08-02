@@ -112,4 +112,21 @@ int  term_getkey(void);
  * carry over into the next screen. */
 void term_drain(void);
 
+/*
+ * Read a line of text at (col,row), echoing it into a reverse-video field
+ * `width` columns wide.  Returns how many characters were entered.
+ *
+ * Blocks until the player presses Return, refreshing as they type -- it is a
+ * modal prompt, so it owns the screen while it runs.  Backspace and DEL both
+ * rub out.  Printable ASCII only: anything else, including the arrow keys, is
+ * ignored rather than being stuffed into the buffer as an escape sequence.
+ *
+ * Return is used to confirm, which is the one job VMS_dev_notes/TERMINAL_KEYS.md
+ * says it is safe for -- it is a poor key for a time-critical game action, but
+ * this is neither timed nor a game action.
+ *
+ * buf must have room for width+1 bytes.
+ */
+int term_prompt(int col, int row, char *buf, int width);
+
 #endif /* TERM_H */

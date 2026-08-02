@@ -321,3 +321,46 @@ int mines_cell(const Board *b, int x, int y)
         return 0;
     return (int)b->cell[y][x];
 }
+
+/* ----------------------------------------------------------------- score --- */
+
+/* Which of the three classic boards this is, by size.  Anything unrecognised
+ * is treated as Beginner rather than refused: a board that is not one of the
+ * three cannot be compared with them anyway, and scoring it low is a kinder
+ * failure than scoring it zero. */
+static int level_index(const Board *b)
+{
+    if (b->w >= 30 || b->mines >= 99) return 2;      /* Expert       */
+    if (b->w >= 16 || b->mines >= 40) return 1;      /* Intermediate */
+    return 0;                                        /* Beginner     */
+}
+
+static const char *level_names[3] = {
+    "BEGINNER", "INTERMEDIATE", "EXPERT"
+};
+
+/* See mines.h and VMS_Scoreboard/SCORING.md for where these come from. */
+static const long reveal_pts[3]  = {   10,   10,   10 };
+static const long clear_bonus[3] = {  500, 1500, 4000 };
+static const long time_rate[3]   = {    4,    6,    8 };
+
+const char *mines_level_name(const Board *b)
+{
+    return level_names[level_index(b)];
+}
+
+long mines_score(const Board *b, long elapsed)
+{
+    int lv = level_index(b);
+    long s;
+
+    if (elapsed < 0) elapsed = 0;
+
+    s = (long)b->opened * reveal_pts[lv];
+    if (b->state == MINES_WON)
+        s += clear_bonus[lv];
+    s -= elapsed * time_rate[lv];
+
+    /* A game long enough to go negative is worth nothing, not a debt. */
+    return (s > 0) ? s : 0;
+}
